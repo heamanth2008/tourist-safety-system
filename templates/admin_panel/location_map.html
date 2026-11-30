@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Active Location Monitoring — Admin Panel{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<style>
+  #admin-live-map {
+    width: 100%;
+    height: 600px;
+    border-radius: var(--border-radius-lg);
+    border: 1px solid var(--color-border);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 1200px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h1 style="color: var(--color-primary-navy); font-size: 1.85rem; font-weight: 800;">Authorized Live Location Monitoring</h1>
+      <p style="color: var(--color-text-muted); font-size: 0.95rem;">
+        Displaying authorized positions for tourists with active consented sharing sessions or active SOS distress alerts.
+      </p>
+    </div>
+    <div style="display: flex; gap: 0.75rem; align-items: center;">
+      <span style="font-size: 0.85rem; font-weight: 700; color: #166534; background: #DCFCE7; padding: 0.25rem 0.65rem; border-radius: 9999px;">
+        {{ active_markers|length }} Active Authorized Target(s)
+      </span>
+      <a href="{% url 'core:admin_dashboard' %}" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border);">&larr; Dashboard</a>
+    </div>
+  </div>
+
+  <!-- Privacy Guard Notice -->
+  <div class="disclaimer-card" role="note" style="margin-bottom: 1.5rem;">
+    <strong>🔒 Privacy & Data-Minimization Standard:</strong> Under Section 10 of system policy, this map renders only active, consenting sessions and active SOS distress signals. Historical tracking logs are restricted and purged per retention schedules.
+  </div>
+
+  <div style="background: white; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); padding: 1.25rem; box-shadow: var(--shadow-sm);">
+    <div id="admin-live-map"></div>
+
+    <div style="display: flex; gap: 2rem; margin-top: 1rem; font-size: 0.85rem; color: var(--color-text-muted);">
+      <div style="display: flex; align-items: center; gap: 0.4rem;">
+        <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--color-sos-red);"></span>
+        <span>Active SOS Distress</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 0.4rem;">
+        <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--color-info-blue);"></span>
+        <span>Active Consented Sharing</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const defaultLat = 20.5937;
+    const defaultLon = 78.9629;
+    const map = L.map('admin-live-map').setView([defaultLat, defaultLon], 5);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const markersData = {{ active_markers|safe }};
+    const bounds = [];
+
+    markersData.forEach(m => {
+      const marker = L.marker([m.lat, m.lon]).addTo(map);
+      const typeLabel = m.is_sos ? "<span style='color:red;font-weight:bold;'>[🚨 ACTIVE SOS]</span>" : "<span style='color:blue;'>[Active Sharing]</span>";
+      marker.bindPopup(`<b>${typeLabel} ${m.tourist_name}</b><br>Updated: ${m.recorded_at}`);
+      bounds.push([m.lat, m.lon]);
+    });
+
+    if (bounds.length > 0) {
+      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14 });
+    }
+  });
+</script>
+{% endblock %}

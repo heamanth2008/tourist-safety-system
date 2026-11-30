@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Incident #{{ incident.id }} — Tourist Safety System{% endblock %}
+
+{% block extra_css %}
+{% if incident.latitude and incident.longitude %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<style>
+  #detail-map {
+    width: 100%;
+    height: 250px;
+    border-radius: var(--border-radius-md);
+    border: 1px solid var(--color-border);
+    margin-top: 0.75rem;
+  }
+</style>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 850px; margin: 0 auto;">
+  <div style="background: white; border: 1px solid var(--color-border); border-radius: var(--border-radius-lg); padding: 2rem; box-shadow: var(--shadow-sm); margin-bottom: 2rem;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 1rem;">
+      <div>
+        <div style="font-size: 0.85rem; color: var(--color-text-muted); font-weight: 700; text-transform: uppercase;">
+          {{ incident.get_incident_type_display }} &bull; Priority: {{ incident.get_priority_display }}
+        </div>
+        <h1 style="color: var(--color-primary-navy); font-size: 1.75rem; font-weight: 800; margin-top: 0.25rem;">
+          {{ incident.title }}
+        </h1>
+      </div>
+      <div style="display: flex; align-items: center; gap: 0.75rem;">
+        <span style="font-size: 0.95rem; font-weight: 800; padding: 0.35rem 0.85rem; border-radius: var(--border-radius-full); {% if incident.status == 'PENDING' %}background: #FEF3C7; color: #92400E;{% elif incident.status == 'ACKNOWLEDGED' %}background: #DBEAFE; color: #1E40AF;{% elif incident.status == 'RESPONDING' %}background: #EDE9FE; color: #5B21B6;{% elif incident.status == 'RESOLVED' %}background: #DCFCE7; color: #166534;{% else %}background: #F1F5F9; color: #475569;{% endif %}">
+          {{ incident.get_status_display }}
+        </span>
+        {% if incident.status == "PENDING" %}
+          <a href="{% url 'incidents:edit' incident.id %}" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border); padding: 0.35rem 0.75rem; font-size: 0.85rem;">Edit</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Assigned Team Banner (if assigned) -->
+    {% if assigned_team %}
+      <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: var(--border-radius-md); padding: 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem;">
+        <div style="font-size: 2rem;">🛡️</div>
+        <div>
+          <div style="font-size: 0.8rem; color: #1E40AF; font-weight: 700; text-transform: uppercase;">Assigned Response Team</div>
+          <div style="font-size: 1.15rem; font-weight: 700; color: var(--color-primary-navy);">{{ assigned_team.team_name }}</div>
+          <div style="font-size: 0.9rem; color: var(--color-text-main);">Contact: <strong>{{ assigned_team.contact_number }}</strong></div>
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- Description -->
+    <div style="margin-bottom: 1.5rem;">
+      <h2 style="font-size: 1rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 0.35rem;">Description</h2>
+      <p style="font-size: 1rem; color: var(--color-text-main); line-height: 1.6; white-space: pre-line;">{{ incident.description }}</p>
+    </div>
+
+    <!-- Location & Attachment Grid -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+      <div>
+        <h2 style="font-size: 1rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 0.35rem;">Location Information</h2>
+        <div style="font-size: 0.95rem; color: var(--color-text-main);">
+          <div>Location Note: <strong>{{ incident.location_text|default:"None specified" }}</strong></div>
+          {% if incident.latitude and incident.longitude %}
+            <div style="margin-top: 0.25rem;">Coordinates: <strong>{{ incident.latitude }}, {{ incident.longitude }}</strong></div>
+            <div id="detail-map"></div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div>
+        <h2 style="font-size: 1rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 0.35rem;">Evidence & Attachment</h2>
+        {% if incident.attachment %}
+          <div style="margin-top: 0.5rem;">
+            <a href="{{ incident.attachment.url }}" target="_blank" class="btn btn-outline" style="color: var(--color-info-blue); border-color: var(--color-info-blue); padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+              📎 View Uploaded Attachment
+            </a>
+          </div>
+        {% else %}
+          <p style="font-size: 0.9rem; color: var(--color-text-muted);">No file attached with this report.</p>
+        {% endif %}
+
+        {% if incident.resolution_notes %}
+          <div style="margin-top: 1.5rem; background: #DCFCE7; border: 1px solid #86EFAC; border-radius: var(--border-radius-md); padding: 1rem;">
+            <h3 style="font-size: 0.9rem; color: #166534; font-weight: 700;">Resolution Notes</h3>
+            <p style="font-size: 0.9rem; color: #14532D; margin-top: 0.25rem;">{{ incident.resolution_notes }}</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Status History Timeline -->
+    <h2 style="font-size: 1.15rem; color: var(--color-primary-navy); font-weight: 700; margin-bottom: 1rem; border-top: 1px solid var(--color-border); padding-top: 1.5rem;">Lifecycle Audit Timeline</h2>
+    <div style="border-left: 3px solid var(--color-border); padding-left: 1.25rem; margin-left: 0.5rem; display: flex; flex-direction: column; gap: 1rem;">
+      {% for hist in status_history %}
+        <div style="position: relative;">
+          <div style="position: absolute; left: -1.65rem; top: 0.2rem; width: 12px; height: 12px; border-radius: 50%; background: var(--color-info-blue); border: 2px solid white;"></div>
+          <div style="font-weight: 700; font-size: 0.95rem; color: var(--color-primary-navy);">{{ hist.get_new_status_display }}</div>
+          <div style="font-size: 0.8rem; color: var(--color-text-muted);">{{ hist.changed_at|date:"M d, Y H:i" }} &bull; {{ hist.changed_by.email|default:"System" }}</div>
+          {% if hist.note %}
+            <div style="font-size: 0.85rem; color: var(--color-text-main); margin-top: 0.2rem;">{{ hist.note }}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if incident.latitude and incident.longitude %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const lat = {{ incident.latitude }};
+    const lon = {{ incident.longitude }};
+    const map = L.map('detail-map').setView([lat, lon], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+    L.marker([lat, lon]).addTo(map).bindPopup("<b>{{ incident.title|escapejs }}</b>").openPopup();
+  });
+</script>
+{% endif %}
+{% endblock %}

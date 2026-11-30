@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %}Confirm Delete Contact — Tourist Safety System{% endblock %}
+
+{% block content %}
+<div style="max-width: 500px; margin: 2rem auto; background: white; padding: 2.5rem; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); text-align: center;">
+  <div style="font-size: 2.5rem; margin-bottom: 1rem; color: var(--color-sos-red);">⚠️</div>
+  <h1 style="color: var(--color-primary-navy); font-size: 1.65rem; font-weight: 700; margin-bottom: 0.75rem;">Delete Emergency Contact?</h1>
+  <p style="color: var(--color-text-muted); font-size: 0.95rem; margin-bottom: 1.5rem; line-height: 1.6;">
+    Are you sure you want to remove <strong>{{ contact.contact_name }}</strong> ({{ contact.relationship }}) from your emergency contacts list?
+  </p>
+
+  <form method="post">
+    {% csrf_token %}
+    <div style="display: flex; gap: 1rem; justify-content: center;">
+      <a href="{% url 'tourists:contacts' %}" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border); padding: 0.75rem 1.5rem;">Cancel</a>
+      <button type="submit" class="btn btn-sos" style="padding: 0.75rem 1.5rem;">Yes, Delete Contact</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

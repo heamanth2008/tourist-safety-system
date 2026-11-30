@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Emergency SOS — Tourist Safety System{% endblock %}
+
+{% block extra_css %}
+<style>
+  .sos-hold-container {
+    width: 220px;
+    height: 220px;
+    margin: 2rem auto;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sos-btn {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: radial-gradient(circle, #EF4444 0%, #B91C1C 100%);
+    color: white;
+    font-size: 2.2rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    border: 8px solid #FEE2E2;
+    cursor: pointer;
+    box-shadow: 0 10px 25px -5px rgba(239, 68, 68, 0.5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .sos-btn:active {
+    transform: scale(0.96);
+  }
+  .sos-subtext {
+    font-size: 0.8rem;
+    font-weight: 600;
+    opacity: 0.9;
+    margin-top: 0.35rem;
+    letter-spacing: normal;
+  }
+  .hold-progress-bar {
+    position: absolute;
+    bottom: -15px;
+    left: 10%;
+    width: 80%;
+    height: 6px;
+    background: #E2E8F0;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .hold-progress-fill {
+    width: 0%;
+    height: 100%;
+    background: var(--color-sos-red);
+    transition: width 0.05s linear;
+  }
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(11, 31, 58, 0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 1rem;
+  }
+  .modal-box {
+    background: white;
+    border-radius: var(--border-radius-lg);
+    max-width: 500px;
+    width: 100%;
+    padding: 2rem;
+    box-shadow: var(--shadow-lg);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 750px; margin: 0 auto;">
+  <!-- Honest Disclaimer Banner -->
+  <div class="disclaimer-card" role="alert" style="margin-bottom: 1.5rem;">
+    <strong>🚨 Emergency Disclaimer:</strong> Triggering an SOS records your distress alert for monitoring personnel. <em>This is not a guarantee of immediate physical dispatch.</em> In any life-threatening emergency, also immediately dial your host country's emergency number (<strong>112 / 911 / 100</strong>).
+  </div>
+
+  {% if active_alert %}
+    <div style="background-color: #FEF2F2; border: 2px solid #F87171; border-radius: var(--border-radius-lg); padding: 1.5rem; margin-bottom: 2rem; text-align: center;">
+      <div style="font-size: 2rem; margin-bottom: 0.5rem;">⚠️</div>
+      <h2 style="color: #991B1B; font-size: 1.35rem; font-weight: 700; margin-bottom: 0.5rem;">Active SOS Alert in Progress</h2>
+      <p style="color: #7F1D1D; font-size: 0.95rem; margin-bottom: 1.25rem;">
+        You already have an active emergency alert submitted at {{ active_alert.created_at|date:"H:i, M d" }}. Status: <strong>{{ active_alert.get_status_display }}</strong>.
+      </p>
+      <a href="{% url 'emergency:sos_status' active_alert.id %}" class="btn btn-sos">View Live Status & Assigned Team</a>
+    </div>
+  {% endif %}
+
+  <div style="background: white; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); padding: 2.5rem; text-align: center; box-shadow: var(--shadow-sm);">
+    <h1 style="color: var(--color-primary-navy); font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem;">Emergency SOS Distress Signal</h1>
+    <p style="color: var(--color-text-muted); font-size: 0.95rem; max-width: 500px; margin: 0 auto 1.5rem;">
+      Press and hold the button below for <strong>2 seconds</strong> to initiate an emergency alert.
+    </p>
+
+    <!-- Hold to Activate SOS Button -->
+    <div class="sos-hold-container">
+      <button id="sos-trigger-btn" class="sos-btn" type="button" aria-label="Press and hold 2 seconds to trigger emergency SOS">
+        <span>SOS</span>
+        <span class="sos-subtext">Hold 2s to Confirm</span>
+      </button>
+      <div class="hold-progress-bar">
+        <div id="sos-hold-progress" class="hold-progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- Optional Customization Fields for Quick Context -->
+    <div style="margin-top: 2.5rem; text-align: left; background: #F8FAFC; border: 1px solid var(--color-border); border-radius: var(--border-radius-md); padding: 1.5rem;">
+      <h2 style="font-size: 1.05rem; color: var(--color-primary-navy); font-weight: 700; margin-bottom: 1rem;">Emergency Context (Optional)</h2>
+
+      <div style="margin-bottom: 1rem;">
+        <label for="sos-category" style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.35rem;">Emergency Type</label>
+        <select id="sos-category" class="form-input">
+          {% for code, label in categories %}
+            <option value="{{ code }}" {% if code == "OTHER_EMERGENCY" %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="margin-bottom: 1rem;">
+        <label for="sos-message" style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.35rem;">Short Message / Danger Description</label>
+        <input type="text" id="sos-message" class="form-input" placeholder="e.g. Injured on hiking trail, need immediate help">
+      </div>
+
+      <div>
+        <label for="sos-manual-location" style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.35rem;">Manual Location Fallback (If GPS unavailable)</label>
+        <input type="text" id="sos-manual-location" class="form-input" placeholder="e.g. Near North Ridge viewpoint landmark">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Full-Screen Confirmation Modal -->
+<div id="sos-confirm-modal" class="modal-overlay">
+  <div class="modal-box">
+    <div style="text-align: center; margin-bottom: 1.25rem;">
+      <div style="font-size: 3rem; margin-bottom: 0.5rem;">🚨</div>
+      <h2 style="color: #991B1B; font-size: 1.5rem; font-weight: 800;">CONFIRM EMERGENCY ALERT</h2>
+      <p style="color: var(--color-text-muted); font-size: 0.95rem; margin-top: 0.25rem;">
+        Are you in immediate danger or need emergency coordination?
+      </p>
+    </div>
+
+    <div id="sos-dispatch-status" style="display: none; background: #EFF6FF; border: 1px solid #93C5FD; color: #1E40AF; padding: 0.75rem 1rem; border-radius: var(--border-radius-md); font-size: 0.9rem; margin-bottom: 1rem; text-align: center;"></div>
+
+    <div id="sos-network-error" style="display: none; background: #FEF2F2; border: 1px solid #F87171; color: #991B1B; padding: 0.75rem 1rem; border-radius: var(--border-radius-md); font-size: 0.9rem; margin-bottom: 1rem;"></div>
+
+    <div style="display: flex; gap: 1rem; justify-content: center; margin-top: 1.5rem;">
+      <button id="sos-modal-cancel" type="button" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border); padding: 0.75rem 1.5rem;">Cancel</button>
+      <button id="sos-modal-confirm" type="button" class="btn btn-sos" style="padding: 0.75rem 1.75rem; font-weight: 700;">YES, TRANSMIT SOS</button>
+      <button id="sos-retry-btn" type="button" class="btn btn-primary" style="display: none; padding: 0.75rem 1.5rem;">Retry SOS</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/sos.js' %}"></script>
+{% endblock %}

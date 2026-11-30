@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}System Audit Logs — Admin Panel{% endblock %}
+
+{% block content %}
+<div style="max-width: 1100px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h1 style="color: var(--color-primary-navy); font-size: 1.85rem; font-weight: 800;">System Audit Logs</h1>
+      <p style="color: var(--color-text-muted); font-size: 0.95rem;">Immutable audit trail of security, lifecycle, and operational activities.</p>
+    </div>
+    <a href="{% url 'core:admin_dashboard' %}" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border);">&larr; Dashboard</a>
+  </div>
+
+  <div style="background: white; border: 1px solid var(--color-border); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
+    <form method="get" style="display: flex; gap: 0.75rem;">
+      <input type="text" name="action" value="{{ action_filter }}" class="form-input" placeholder="Filter by action (e.g. SOS_TRIGGERED, STATUS, TEAM)...">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      {% if action_filter %}
+        <a href="{% url 'core:admin_audit_logs' %}" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border);">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div style="background: white; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); overflow: hidden;">
+    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+      <thead>
+        <tr style="background: #F8FAFC; border-bottom: 2px solid var(--color-border); color: var(--color-text-muted); font-size: 0.8rem; text-transform: uppercase;">
+          <th style="padding: 0.85rem 1rem;">Timestamp</th>
+          <th style="padding: 0.85rem 1rem;">Action</th>
+          <th style="padding: 0.85rem 1rem;">Initiator</th>
+          <th style="padding: 0.85rem 1rem;">Target Entity</th>
+          <th style="padding: 0.85rem 1rem;">Details</th>
+          <th style="padding: 0.85rem 1rem;">IP Address</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in page_obj %}
+          <tr style="border-bottom: 1px solid var(--color-border);">
+            <td style="padding: 0.85rem 1rem; color: var(--color-text-muted); white-space: nowrap;">
+              {{ log.created_at|date:"M d, H:i:s" }}
+            </td>
+            <td style="padding: 0.85rem 1rem; font-weight: 700; color: var(--color-primary-navy);">
+              <span style="background: #F1F5F9; color: #1E293B; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.8rem;">
+                {{ log.action }}
+              </span>
+            </td>
+            <td style="padding: 0.85rem 1rem; color: var(--color-text-main);">
+              {{ log.user.email|default:"System / Automation" }}
+            </td>
+            <td style="padding: 0.85rem 1rem; color: var(--color-text-muted);">
+              {{ log.entity_type }} #{{ log.entity_id }}
+            </td>
+            <td style="padding: 0.85rem 1rem; color: var(--color-text-main);">
+              {{ log.details|truncatechars:70 }}
+            </td>
+            <td style="padding: 0.85rem 1rem; color: var(--color-text-muted); font-size: 0.8rem;">
+              {{ log.ip_address|default:"127.0.0.1" }}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" style="padding: 2.5rem; text-align: center; color: var(--color-text-muted);">
+              No audit log entries matching criteria.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if page_obj.has_other_pages %}
+      <div style="padding: 1rem; border-top: 1px solid var(--color-border); display: flex; justify-content: center; gap: 0.5rem;">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}&action={{ action_filter }}" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border); padding: 0.35rem 0.75rem; font-size: 0.85rem;">Previous</a>
+        {% endif %}
+        <span style="padding: 0.35rem 0.75rem; font-size: 0.85rem; color: var(--color-text-muted);">
+          Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+        </span>
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}&action={{ action_filter }}" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border); padding: 0.35rem 0.75rem; font-size: 0.85rem;">Next</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

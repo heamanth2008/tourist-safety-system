@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Tourist Safety Monitoring & Incident Response System{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+  <h1 class="hero-title">Your Safety, Our Priority.</h1>
+  <p class="hero-subtitle">
+    Consented location sharing, instant SOS emergency alerts, and rapid incident response coordination designed specifically to keep travelers safe.
+  </p>
+  <div class="hero-actions">
+    <a href="/auth/register/" class="btn btn-primary" style="padding: 0.8rem 1.6rem; font-size: 1.05rem;">Get Started — Free</a>
+    <a href="{% url 'core:features' %}" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border); padding: 0.8rem 1.6rem; font-size: 1.05rem;">Explore Features</a>
+  </div>
+</section>
+
+<!-- Honest System Disclaimer Card -->
+<div class="disclaimer-card" role="note">
+  <strong>ℹ️ Emergency Assistance Note:</strong> This platform is a digital safety coordination system. Transmitting an in-app alert or incident report facilitates coordination with local designated response personnel, but <em>is not a guarantee of emergency assistance</em>. In any life-threatening situation, always call your host nation's primary emergency service immediately.
+</div>
+
+<!-- Features Overview -->
+<section>
+  <h2 style="font-size: 1.75rem; font-weight: 700; color: var(--color-primary-navy); margin-bottom: 1.5rem; text-align: center;">Key Protection Capabilities</h2>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🚨</div>
+      <h3 class="feature-title">Reliable SOS Emergency Alert</h3>
+      <p class="feature-desc">
+        Trigger immediate emergency alerts with GPS location fix, tamper-proof confirmation, and zero duplicate submissions.
+      </p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">📍</div>
+      <h3 class="feature-title">Consented Location Sharing</h3>
+      <p class="feature-desc">
+        Real-time GPS tracking that operates strictly with your explicit consent. Automatically stops the moment you end your session.
+      </p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">📋</div>
+      <h3 class="feature-title">Incident Reporting</h3>
+      <p class="feature-desc">
+        Report theft, medical emergencies, or lost belongings with photos, descriptions, and manual or pinned location coordinates.
+      </p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">👥</div>
+      <h3 class="feature-title">Dedicated Response Teams</h3>
+      <p class="feature-desc">
+        Fast triage and assignment to on-ground response teams who receive authorized incident coordinates and operational notes.
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

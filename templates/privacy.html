@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block title %}Privacy Policy & Location Consent — Tourist Safety System{% endblock %}
+
+{% block content %}
+<div style="background: white; padding: 2.5rem; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); max-width: 900px; margin: 0 auto;">
+  <h1 style="color: var(--color-primary-navy); margin-bottom: 1rem; font-size: 2rem;">Privacy Policy & Location Consent</h1>
+  <p style="font-size: 0.95rem; color: var(--color-text-muted); margin-bottom: 1.5rem;">
+    Last updated: November 2026. This policy governs how tourist location and emergency data is stored and safeguarded.
+  </p>
+
+  <h2 style="color: var(--color-primary-navy); font-size: 1.25rem; margin: 1.5rem 0 0.5rem;">1. Strictly Consented Location Sharing</h2>
+  <p style="margin-bottom: 1rem;">
+    We believe privacy is an essential human right. Your geographic coordinates are <strong>never</strong> tracked in the background without explicit permission. When you click <em>Start Sharing</em>, a distinct sharing session is created. You can stop sharing at any second with a single click, which instantly terminates transmission.
+  </p>
+  <div style="background-color: #FEF3C7; border-left: 4px solid #F59E0B; padding: 0.75rem 1rem; border-radius: 0 4px 4px 0; margin-bottom: 1rem; font-size: 0.9rem; color: #92400E;">
+    <strong>Browser Tracking Boundary:</strong> A web page cannot track you after it is closed. Keep the location sharing tab open while you wish to share your coordinates.
+  </div>
+
+  <h2 style="color: var(--color-primary-navy); font-size: 1.25rem; margin: 1.5rem 0 0.5rem;">2. Purpose & Role-Based Access</h2>
+  <p style="margin-bottom: 1rem;">
+    Your location is used solely for tourist safety monitoring, SOS rescue coordination, and incident resolution.
+  </p>
+  <ul style="margin-left: 1.5rem; margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.35rem;">
+    <li><strong>System Administrators:</strong> Can view active locations only during active sharing sessions or active SOS alerts.</li>
+    <li><strong>Response Teams:</strong> Granted access only to the coordinates of incidents directly assigned to them.</li>
+    <li><strong>Public:</strong> No tourist location or personal detail is ever publicly visible.</li>
+  </ul>
+
+  <h2 style="color: var(--color-primary-navy); font-size: 1.25rem; margin: 1.5rem 0 0.5rem;">3. Data Retention & Purging</h2>
+  <p style="margin-bottom: 1rem;">
+    Standard location updates are subject to an automatic retention period of 30 days, after which they are permanently purged via automated maintenance commands. Locations linked to official incident reports or SOS alerts are preserved in accordance with incident audit retention standards.
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block title %}About Us — Tourist Safety System{% endblock %}
+
+{% block content %}
+<div style="background: white; padding: 2.5rem; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); max-width: 900px; margin: 0 auto;">
+  <h1 style="color: var(--color-primary-navy); margin-bottom: 1rem; font-size: 2rem;">About the Tourist Safety System</h1>
+  <p style="font-size: 1.05rem; color: var(--color-text-muted); margin-bottom: 1.5rem;">
+    Our mission is to reduce communication delay and improve coordination during tourist emergencies.
+  </p>
+
+  <h2 style="color: var(--color-primary-navy); font-size: 1.35rem; margin: 1.5rem 0 0.75rem;">Bridging the Safety Gap for Travelers</h2>
+  <p style="margin-bottom: 1rem;">
+    Travelers visiting unfamiliar regions often encounter language barriers, unfamiliar geographies, and uncertainty when contacting emergency personnel. This application acts as a central communication bridge between tourists, administrative monitoring teams, and dedicated incident responders.
+  </p>
+
+  <h2 style="color: var(--color-primary-navy); font-size: 1.35rem; margin: 1.5rem 0 0.75rem;">Our Core Principles</h2>
+  <ul style="margin-left: 1.5rem; margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 0.5rem;">
+    <li><strong>Consent-Driven Privacy:</strong> Location is only collected when tourists explicitly initiate a sharing session, and stops immediately upon revoking consent.</li>
+    <li><strong>Data Minimization:</strong> Response team members only receive the specific information required to address their assigned incident.</li>
+    <li><strong>Honesty & Transparency:</strong> We never claim direct integration with statutory police or ambulance dispatch where none exists.</li>
+  </ul>
+</div>
+{% endblock %}

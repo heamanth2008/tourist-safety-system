@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}Tourist Registration — Tourist Safety System{% endblock %}
+
+{% block content %}
+<div style="max-width: 650px; margin: 2rem auto; background: white; padding: 2.5rem; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+  <h1 style="color: var(--color-primary-navy); font-size: 1.85rem; font-weight: 700; margin-bottom: 0.5rem; text-align: center;">Register for Tourist Safety</h1>
+  <p style="color: var(--color-text-muted); font-size: 0.95rem; margin-bottom: 2rem; text-align: center;">
+    Create your account with verified emergency contacts for rapid assistance.
+  </p>
+
+  <form method="post" action="{% url 'accounts:register' %}" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+
+    <h2 style="font-size: 1.15rem; color: var(--color-primary-navy); border-bottom: 2px solid var(--color-border); padding-bottom: 0.4rem; margin-bottom: 1.25rem;">
+      1. Personal Details
+    </h2>
+
+    <div style="margin-bottom: 1.25rem;">
+      <label for="id_full_name" style="display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.35rem;">Full Name *</label>
+      {{ form.full_name }}
+      {% if form.full_name.errors %}
+        <div style="color: var(--color-sos-red); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.full_name.errors.0 }}</div>
+      {% endif %}
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+      <div>
+        <label for="id_email" style="display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.35rem;">Email Address *</label>
+        {{ form.email }}
+        {% if form.email.errors %}
+          <div style="color: var(--color-sos-red); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.email.errors.0 }}</div>
+        {% endif %}
+      </div>
+      <div>
+        <label for="id_mobile_number" style="display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.35rem;">Mobile Number *</label>
+        {{ form.mobile_number }}
+        {% if form.mobile_number.errors %}
+          <div style="color: var(--color-sos-red); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.mobile_number.errors.0 }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+      <div>
+        <label for="id_password" style="display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.35rem;">Password *</label>
+        {{ form.password }}
+        {% if form.password.errors %}
+          <div style="color: var(--color-sos-red); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.password.errors.0 }}</div>
+        {% endif %}
+      </div>
+      <div>
+        <label for="id_confirm_password" style="display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.35rem;">Confirm Password *</label>
+        {{ form.confirm_password }}
+        {% if form.confirm_password.errors %}
+          <div style="color: var(--color-sos-red); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.confirm_password.errors.0 }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div style="margin-bottom: 1.75rem;">
+      <label for="id_profile_photo" style="display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.35rem;">Profile Photo (Optional, max 2 MB JPEG/PNG)</label>
+      {{ form.profile_photo }}
+      {% if form.profile_photo.errors %}
+        <div style="color: var(--color-sos-red); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.profile_photo.errors.0 }}</div>
+      {% endif %}
+    </div>
+
+    <h2 style="font-size: 1.15rem; color: var(--color-primary-navy); border-bottom: 2px solid var(--color-border); padding-bottom: 0.4rem; margin-bottom: 1.25rem;">
+      2. Primary Emergency Contact
+    </h2>
+
+    <div style="margin-bottom: 1.25rem;">
+      <label for="id_emergency_contact_name" style="display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.35rem;">Contact Name *</label>
+      {{ form.emergency_contact_name }}
+      {% if form.emergency_contact_name.errors %}
+        <div style="color: var(--color-sos-red); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.emergency_contact_name.errors.0 }}</div>
+      {% endif %}
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+      <div>
+        <label for="id_emergency_contact_relationship" style="display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.35rem;">Relationship *</label>
+        {{ form.emergency_contact_relationship }}
+        {% if form.emergency_contact_relationship.errors %}
+          <div style="color: var(--color-sos-red); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.emergency_contact_relationship.errors.0 }}</div>
+        {% endif %}
+      </div>
+      <div>
+        <label for="id_emergency_contact_number" style="display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.35rem;">Phone Number *</label>
+        {{ form.emergency_contact_number }}
+        {% if form.emergency_contact_number.errors %}
+          <div style="color: var(--color-sos-red); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.emergency_contact_number.errors.0 }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div style="margin-bottom: 2rem; background-color: #F8FAFC; padding: 1rem; border-radius: var(--border-radius-md); border: 1px solid var(--color-border);">
+      <label style="display: flex; align-items: flex-start; gap: 0.6rem; cursor: pointer; font-size: 0.9rem;">
+        {{ form.privacy_policy_accepted }}
+        <span>I have read and agree to the <a href="{% url 'core:privacy' %}" target="_blank" style="color: var(--color-info-blue); font-weight: 600;">Privacy Policy</a>, understanding that location coordinates are shared only with explicit consent during active sessions. *</span>
+      </label>
+      {% if form.privacy_policy_accepted.errors %}
+        <div style="color: var(--color-sos-red); font-size: 0.85rem; margin-top: 0.4rem;">{{ form.privacy_policy_accepted.errors.0 }}</div>
+      {% endif %}
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.8rem; font-size: 1rem;">Complete Registration</button>
+  </form>
+
+  <div style="margin-top: 1.5rem; text-align: center; font-size: 0.9rem; color: var(--color-text-muted);">
+    Already registered? <a href="{% url 'accounts:login' %}" style="color: var(--color-info-blue); font-weight: 600; text-decoration: none;">Log in here</a>
+  </div>
+</div>
+{% endblock %}

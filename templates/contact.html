@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Contact Support — Tourist Safety System{% endblock %}
+
+{% block content %}
+<div style="background: white; padding: 2.5rem; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); max-width: 800px; margin: 0 auto;">
+  <h1 style="color: var(--color-primary-navy); margin-bottom: 1rem; font-size: 2rem;">Contact System Support</h1>
+  <p style="color: var(--color-text-muted); margin-bottom: 1.5rem;">
+    Have questions, feedback, or administrative inquiries about the Tourist Safety Monitoring System?
+  </p>
+
+  <div style="background-color: #F8FAFC; border: 1px solid var(--color-border); border-radius: var(--border-radius-md); padding: 1.5rem; margin-bottom: 2rem;">
+    <h2 style="font-size: 1.15rem; color: var(--color-primary-navy); margin-bottom: 0.5rem;">🚨 For Immediate Emergencies</h2>
+    <p style="color: #991B1B; font-weight: 600;">
+      Do not use this contact form for active distress or danger. Always call your host nation's local emergency helpline (112 / 911 / 100) or tap the SOS button on your dashboard.
+    </p>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 1rem;">
+    <div>
+      <h3 style="font-size: 1.05rem; color: var(--color-primary-navy);">Technical & Operations Inquiries</h3>
+      <p style="color: var(--color-text-muted);">Email: <a href="mailto:support@touristsafety.local" style="color: var(--color-info-blue);">support@touristsafety.local</a></p>
+    </div>
+    <div>
+      <h3 style="font-size: 1.05rem; color: var(--color-primary-navy);">Coordination Desk</h3>
+      <p style="color: var(--color-text-muted);">Available 24/7 for authorized agency queries.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

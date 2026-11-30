@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block title %}System Features — Tourist Safety System{% endblock %}
+
+{% block content %}
+<div style="max-width: 1000px; margin: 0 auto;">
+  <h1 style="color: var(--color-primary-navy); margin-bottom: 0.5rem; font-size: 2rem;">System Features</h1>
+  <p style="color: var(--color-text-muted); margin-bottom: 2rem; font-size: 1.05rem;">
+    Comprehensive tools designed for travelers, incident coordinators, and emergency responders.
+  </p>
+
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🛡️</div>
+      <h2 class="feature-title">Emergency Contacts Management</h2>
+      <p class="feature-desc">Designate emergency contacts with phone numbers and relationship details, specifying a primary contact for immediate dispatch.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🗺️</div>
+      <h2 class="feature-title">Live Interactive Mapping</h2>
+      <p class="feature-desc">Leaflet and OpenStreetMap integration gives users and authorized operators clear geographic context with accuracy rings and status indicators.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⚡</div>
+      <h2 class="feature-title">Idempotent SOS Mechanism</h2>
+      <p class="feature-desc">Prevents duplicate distress signals during poor network connectivity with cryptographic client request IDs and automatic retries.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <h2 class="feature-title">Admin Command Center</h2>
+      <p class="feature-desc">Live incident queue filtering, team availability monitoring, automatic polling, and audit-logged operations.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

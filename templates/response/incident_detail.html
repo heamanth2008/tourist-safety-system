@@ -1,0 +1,215 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Field Dispatch: Incident #{{ incident.id }} — Response Team{% endblock %}
+
+{% block extra_css %}
+{% if incident.latitude and incident.longitude %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<style>
+  #team-incident-map {
+    width: 100%;
+    height: 320px;
+    border-radius: var(--border-radius-md);
+    border: 1px solid var(--color-border);
+    margin-top: 0.5rem;
+  }
+</style>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 1100px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <span style="font-size: 0.8rem; font-weight: 800; padding: 0.2rem 0.5rem; border-radius: 4px; {% if incident.priority == 'HIGH' or incident.priority == 'CRITICAL' %}background: #FEE2E2; color: #991B1B;{% else %}background: #F1F5F9; color: #475569;{% endif %}">
+          {{ incident.get_priority_display }} PRIORITY
+        </span>
+        <span style="font-size: 0.85rem; color: var(--color-text-muted); font-weight: 700; text-transform: uppercase;">
+          #{{ incident.id }} &bull; {{ incident.get_incident_type_display }}
+        </span>
+      </div>
+      <h1 style="color: var(--color-primary-navy); font-size: 1.85rem; font-weight: 800; margin-top: 0.25rem;">
+        {{ incident.title }}
+      </h1>
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+      <a href="{% url 'teams:dashboard' %}" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border);">&larr; Field Dashboard</a>
+    </div>
+  </div>
+
+  <!-- Accept / Decline Banner if still in ASSIGNED state -->
+  {% if assignment.assignment_status == "ASSIGNED" %}
+    <div style="background: #FEF3C7; border: 2px solid #F59E0B; border-radius: var(--border-radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+      <div>
+        <h2 style="font-size: 1.2rem; font-weight: 800; color: #92400E;">⚡ Assignment Pending Acceptance</h2>
+        <p style="font-size: 0.9rem; color: #78350F; margin-top: 0.25rem;">
+          Coordinator dispatched this incident to your unit at {{ assignment.assigned_at|date:"H:i" }}. Please accept or decline immediately.
+        </p>
+        {% if assignment.notes %}
+          <div style="font-size: 0.85rem; color: #78350F; margin-top: 0.35rem;"><strong>Briefing Notes:</strong> {{ assignment.notes }}</div>
+        {% endif %}
+      </div>
+      <div style="display: flex; gap: 0.75rem;">
+        <form method="post" action="{% url 'teams:accept_assignment' assignment.id %}" style="display: inline;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary" style="background-color: var(--color-resolved-green); padding: 0.65rem 1.25rem;">
+            ✓ Accept Assignment
+          </button>
+        </form>
+        <button type="button" id="btn-show-decline-box" class="btn btn-outline" style="color: var(--color-sos-red); border-color: #FCA5A5; padding: 0.65rem 1.25rem;">
+          Decline
+        </button>
+      </div>
+    </div>
+
+    <!-- Decline Reason Form (Hidden by default) -->
+    <div id="decline-box" style="display: none; background: #FEF2F2; border: 1px solid #FCA5A5; border-radius: var(--border-radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
+      <form method="post" action="{% url 'teams:decline_assignment' assignment.id %}">
+        {% csrf_token %}
+        <label for="id-decline-reason" style="display: block; font-weight: 600; font-size: 0.85rem; color: #991B1B; margin-bottom: 0.35rem;">Reason for declining assignment *</label>
+        <input type="text" name="reason" id="id-decline-reason" class="form-input" placeholder="e.g. Currently handling severe cardiac case / vehicle failure" required>
+        <div style="margin-top: 0.75rem; display: flex; gap: 0.5rem; justify-content: flex-end;">
+          <button type="button" id="btn-hide-decline-box" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border); padding: 0.4rem 0.8rem; font-size: 0.85rem;">Cancel</button>
+          <button type="submit" class="btn btn-sos" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">Confirm Decline</button>
+        </div>
+      </form>
+    </div>
+  {% endif %}
+
+  <!-- Data Minimized Details Grid -->
+  <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
+    <!-- Left Column: Incident Description, Map, Notes -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+      <!-- Incident Overview -->
+      <div style="background: white; border: 1px solid var(--color-border); border-radius: var(--border-radius-lg); padding: 1.75rem; box-shadow: var(--shadow-sm);">
+        <h2 style="font-size: 1.1rem; color: var(--color-primary-navy); font-weight: 700; margin-bottom: 0.75rem;">Situation Report</h2>
+        <p style="font-size: 1rem; color: var(--color-text-main); line-height: 1.6; white-space: pre-line; margin-bottom: 1.5rem;">
+          {{ incident.description }}
+        </p>
+
+        <!-- Data Minimization Notice & Tourist Info -->
+        <div style="background: #F8FAFC; border: 1px solid var(--color-border); border-radius: var(--border-radius-md); padding: 1rem; font-size: 0.9rem;">
+          <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--color-text-muted); margin-bottom: 0.35rem;">
+            Authorized Tourist Contact Details (Data-Minimized)
+          </div>
+          <div style="display: flex; gap: 2rem; flex-wrap: wrap;">
+            <div>
+              <span style="color: var(--color-text-muted);">Tourist Name:</span>
+              <strong style="color: var(--color-primary-navy);">{{ tourist_name }}</strong>
+            </div>
+            <div>
+              <span style="color: var(--color-text-muted);">Phone / Contact:</span>
+              <strong style="color: var(--color-primary-navy);">{{ tourist_contact|default:"None entered" }}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Authorized Map Location -->
+      <div style="background: white; border: 1px solid var(--color-border); border-radius: var(--border-radius-lg); padding: 1.75rem; box-shadow: var(--shadow-sm);">
+        <h2 style="font-size: 1.1rem; color: var(--color-primary-navy); font-weight: 700; margin-bottom: 0.25rem;">Incident Coordinates & Location</h2>
+        <p style="font-size: 0.9rem; color: var(--color-text-muted);">Location description: <strong>{{ incident.location_text|default:"None specified" }}</strong></p>
+
+        {% if incident.latitude and incident.longitude %}
+          <div id="team-incident-map"></div>
+          <div style="font-size: 0.85rem; color: var(--color-text-muted); margin-top: 0.5rem;">
+            Coordinates: {{ incident.latitude }}, {{ incident.longitude }}
+          </div>
+        {% else %}
+          <div style="padding: 1.5rem; background: #F8FAFC; border-radius: var(--border-radius-md); text-align: center; color: var(--color-text-muted); font-size: 0.9rem; margin-top: 0.5rem;">
+            No GPS fix recorded. Responders should reference the manual description above.
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Field Notes Log -->
+      <div style="background: white; border: 1px solid var(--color-border); border-radius: var(--border-radius-lg); padding: 1.75rem; box-shadow: var(--shadow-sm);">
+        <h2 style="font-size: 1.1rem; color: var(--color-primary-navy); font-weight: 700; margin-bottom: 1rem;">Field Log & Notes</h2>
+
+        <form method="post" action="{% url 'teams:add_note' incident.id %}" style="margin-bottom: 1.5rem;">
+          {% csrf_token %}
+          <textarea name="note" rows="2" class="form-input" placeholder="Add operational notes (e.g. Arrived on scene / Victim located)" required></textarea>
+          <div style="text-align: right; margin-top: 0.5rem;">
+            <button type="submit" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border); font-size: 0.85rem; padding: 0.35rem 0.85rem;">
+              Post Note
+            </button>
+          </div>
+        </form>
+
+        {% if notes %}
+          <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            {% for n in notes %}
+              <div style="background: #F8FAFC; border: 1px solid var(--color-border); border-radius: var(--border-radius-md); padding: 0.85rem 1rem;">
+                <div style="font-size: 0.8rem; font-weight: 700; color: var(--color-primary-navy); margin-bottom: 0.2rem;">
+                  {{ n.author.email }} &bull; {{ n.created_at|date:"M d, H:i" }}
+                </div>
+                <p style="font-size: 0.9rem; color: var(--color-text-main);">{{ n.note }}</p>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="font-size: 0.85rem; color: var(--color-text-muted);">No field notes logged yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right Column: Status Transition Actions -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+      <div style="background: white; border: 1px solid var(--color-border); border-radius: var(--border-radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+        <h2 style="font-size: 1.1rem; color: var(--color-primary-navy); font-weight: 700; margin-bottom: 0.75rem;">Update Field Status</h2>
+
+        <div style="font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 1rem;">
+          Current Status: <strong>{{ incident.get_status_display }}</strong>
+        </div>
+
+        <form method="post" action="{% url 'teams:update_status' incident.id %}">
+          {% csrf_token %}
+
+          <div style="margin-bottom: 1rem;">
+            <label for="id-team-status-select" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--color-text-muted); margin-bottom: 0.35rem;">New Status</label>
+            <select name="status" id="id-team-status-select" class="form-input">
+              <option value="RESPONDING" {% if incident.status == 'RESPONDING' %}selected{% endif %}>Responding (On Scene)</option>
+              <option value="RESOLVED" {% if incident.status == 'RESOLVED' %}selected{% endif %}>Resolved (Assistance Complete)</option>
+            </select>
+          </div>
+
+          <div style="margin-bottom: 1.25rem;">
+            <label for="id-team-note" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--color-text-muted); margin-bottom: 0.35rem;">Resolution / Status Notes</label>
+            <textarea name="note" id="id-team-note" rows="3" class="form-input" placeholder="Describe actions taken or resolution outcome"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%; font-weight: 700;">Submit Status Change</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if incident.latitude and incident.longitude %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const lat = {{ incident.latitude }};
+    const lon = {{ incident.longitude }};
+    const map = L.map('team-incident-map').setView([lat, lon], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+    L.marker([lat, lon]).addTo(map).bindPopup("<b>{{ incident.title|escapejs }}</b>").openPopup();
+
+    const showDeclineBtn = document.getElementById('btn-show-decline-box');
+    const hideDeclineBtn = document.getElementById('btn-hide-decline-box');
+    const declineBox = document.getElementById('decline-box');
+
+    if (showDeclineBtn && declineBox) {
+      showDeclineBtn.addEventListener('click', () => { declineBox.style.display = 'block'; });
+    }
+    if (hideDeclineBtn && declineBox) {
+      hideDeclineBtn.addEventListener('click', () => { declineBox.style.display = 'none'; });
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

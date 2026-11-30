@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+
+{% block title %}Analytics & Safety Reports — Admin Panel{% endblock %}
+
+{% block content %}
+<div style="max-width: 1200px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h1 style="color: var(--color-primary-navy); font-size: 1.85rem; font-weight: 800;">Analytics & Operational Reports</h1>
+      <p style="color: var(--color-text-muted); font-size: 0.95rem;">
+        100% database-driven metrics, emergency triage speeds, and incident trends.
+      </p>
+    </div>
+    <div style="display: flex; gap: 0.75rem; align-items: center;">
+      <a href="{% url 'analytics:export_csv' %}" class="btn btn-primary" style="background-color: var(--color-resolved-green);">
+        📥 Export Incidents CSV
+      </a>
+      <a href="{% url 'core:admin_dashboard' %}" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border);">&larr; Dashboard</a>
+    </div>
+  </div>
+
+  <!-- Metric Summary Cards Grid -->
+  <div class="features-grid" style="margin-bottom: 2rem;">
+    <div class="feature-card">
+      <div style="font-size: 0.85rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase;">Total Registered Tourists</div>
+      <div style="font-size: 2.2rem; font-weight: 900; color: var(--color-primary-navy); margin: 0.35rem 0;">{{ data.total_tourists }}</div>
+      <div style="font-size: 0.85rem; color: var(--color-text-muted);">Verified active tourist accounts</div>
+    </div>
+
+    <div class="feature-card">
+      <div style="font-size: 0.85rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase;">Total Incidents Recorded</div>
+      <div style="font-size: 2.2rem; font-weight: 900; color: var(--color-info-blue); margin: 0.35rem 0;">{{ data.total_incidents }}</div>
+      <div style="font-size: 0.85rem; color: var(--color-text-muted);">All categories & field reports</div>
+    </div>
+
+    <div class="feature-card">
+      <div style="font-size: 0.85rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase;">Total SOS Emergency Alerts</div>
+      <div style="font-size: 2.2rem; font-weight: 900; color: var(--color-sos-red); margin: 0.35rem 0;">{{ data.total_sos }}</div>
+      <div style="font-size: 0.85rem; color: #991B1B;">Priority emergency distress events</div>
+    </div>
+
+    <div class="feature-card">
+      <div style="font-size: 0.85rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase;">Avg SOS Acknowledgment</div>
+      <div style="font-size: 2.2rem; font-weight: 900; color: var(--color-pending-orange); margin: 0.35rem 0;">
+        {{ data.avg_ack_minutes }} <span style="font-size: 1.1rem; font-weight: 600;">min</span>
+      </div>
+      <div style="font-size: 0.85rem; color: #92400E;">From distress trigger to triage response</div>
+    </div>
+  </div>
+
+  <!-- Operational Status Sub-metrics -->
+  <div style="background: white; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); padding: 1.25rem 1.75rem; margin-bottom: 2rem; box-shadow: var(--shadow-sm); display: flex; justify-content: space-around; flex-wrap: wrap; gap: 1.5rem; text-align: center;">
+    <div>
+      <div style="font-size: 0.8rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">Pending Triage</div>
+      <div style="font-size: 1.5rem; font-weight: 800; color: #B45309;">{{ data.pending_count }}</div>
+    </div>
+    <div>
+      <div style="font-size: 0.8rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">Assigned / Dispatched</div>
+      <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-info-blue);">{{ data.assigned_count }}</div>
+    </div>
+    <div>
+      <div style="font-size: 0.8rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">Field Responding</div>
+      <div style="font-size: 1.5rem; font-weight: 800; color: #7C3AED;">{{ data.responding_count }}</div>
+    </div>
+    <div>
+      <div style="font-size: 0.8rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">Resolved Cases</div>
+      <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-resolved-green);">{{ data.resolved_count }}</div>
+    </div>
+  </div>
+
+  <!-- Charts Grid -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+    <!-- Category Chart -->
+    <div style="background: white; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); padding: 1.75rem; box-shadow: var(--shadow-sm);">
+      <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--color-primary-navy); margin-bottom: 1.25rem;">
+        Incidents by Category
+      </h2>
+      <div style="position: relative; height: 280px;">
+        <canvas id="categoryChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Status Chart -->
+    <div style="background: white; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); padding: 1.75rem; box-shadow: var(--shadow-sm);">
+      <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--color-primary-navy); margin-bottom: 1.25rem;">
+        Incidents by Lifecycle Status
+      </h2>
+      <div style="position: relative; height: 280px;">
+        <canvas id="statusChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- 30-Day Trend Chart -->
+  <div style="background: white; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); padding: 1.75rem; box-shadow: var(--shadow-sm); margin-bottom: 2rem;">
+    <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--color-primary-navy); margin-bottom: 1.25rem;">
+      30-Day Incident Volume Timeline
+    </h2>
+    <div style="position: relative; height: 300px;">
+      <canvas id="trendChart"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js CDN per Section 2 -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // 1. Category Chart
+    const catLabels = {{ data.cat_labels_json|safe }};
+    const catValues = {{ data.cat_values_json|safe }};
+    const catCtx = document.getElementById('categoryChart').getContext('2d');
+
+    new Chart(catCtx, {
+      type: 'doughnut',
+      data: {
+        labels: catLabels.length ? catLabels : ['No Incidents'],
+        datasets: [{
+          data: catValues.length ? catValues : [1],
+          backgroundColor: [
+            '#D32F2F', '#F57C00', '#1565C0', '#2E7D32',
+            '#7C3AED', '#EC4899', '#14B8A6', '#64748B'
+          ],
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'right' }
+        }
+      }
+    });
+
+    // 2. Status Chart
+    const statusLabels = {{ data.status_labels_json|safe }};
+    const statusValues = {{ data.status_values_json|safe }};
+    const statusCtx = document.getElementById('statusChart').getContext('2d');
+
+    new Chart(statusCtx, {
+      type: 'bar',
+      data: {
+        labels: statusLabels.length ? statusLabels : ['No Data'],
+        datasets: [{
+          label: 'Incidents Count',
+          data: statusValues.length ? statusValues : [0],
+          backgroundColor: '#1565C0',
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 } }
+        },
+        plugins: {
+          legend: { display: false }
+        }
+      }
+    });
+
+    // 3. 30-Day Trend Chart
+    const trendLabels = {{ data.trend_labels_json|safe }};
+    const trendValues = {{ data.trend_values_json|safe }};
+    const trendCtx = document.getElementById('trendChart').getContext('2d');
+
+    new Chart(trendCtx, {
+      type: 'line',
+      data: {
+        labels: trendLabels.length ? trendLabels : ['Today'],
+        datasets: [{
+          label: 'Daily Incidents',
+          data: trendValues.length ? trendValues : [0],
+          borderColor: '#D32F2F',
+          backgroundColor: 'rgba(211, 47, 47, 0.1)',
+          fill: true,
+          tension: 0.3,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 } }
+        }
+      }
+    });
+  });
+</script>
+{% endblock %}

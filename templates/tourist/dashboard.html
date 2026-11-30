@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}Tourist Dashboard — Tourist Safety System{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+  <div>
+    <h1 style="color: var(--color-primary-navy); font-size: 1.85rem; font-weight: 700;">Welcome, {{ profile.full_name|default:user.email }}</h1>
+    <p style="color: var(--color-text-muted); font-size: 0.95rem;">Tourist Protection & Emergency Coordination Portal</p>
+  </div>
+  <div style="display: flex; gap: 0.75rem;">
+    <a href="/tourist/location/" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border);">📍 Location Sharing</a>
+    <a href="/tourist/profile/" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border);">👤 Profile</a>
+  </div>
+</div>
+
+<!-- Emergency Action Hub -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
+  <!-- SOS Button Card -->
+  <div style="background: linear-gradient(135deg, #FEF2F2 0%, #FEE2E2 100%); border: 2px solid #F87171; border-radius: var(--border-radius-lg); padding: 1.75rem; text-align: center; box-shadow: var(--shadow-sm);">
+    <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🚨</div>
+    <h2 style="color: #991B1B; font-size: 1.35rem; font-weight: 700; margin-bottom: 0.5rem;">Emergency Distress</h2>
+    <p style="color: #7F1D1D; font-size: 0.9rem; margin-bottom: 1.25rem;">
+      In imminent danger? Trigger an immediate priority emergency alert.
+    </p>
+    <a href="/emergency/sos/" class="btn btn-sos" style="width: 100%; padding: 0.85rem; font-size: 1.1rem; letter-spacing: 0.05em; font-weight: 800;">
+      TRIGGER SOS
+    </a>
+  </div>
+
+  <!-- Incident Report Card -->
+  <div style="background: #FFFFFF; border: 1px solid var(--color-border); border-radius: var(--border-radius-lg); padding: 1.75rem; text-align: center; box-shadow: var(--shadow-sm);">
+    <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📋</div>
+    <h2 style="color: var(--color-primary-navy); font-size: 1.35rem; font-weight: 700; margin-bottom: 0.5rem;">Report an Incident</h2>
+    <p style="color: var(--color-text-muted); font-size: 0.9rem; margin-bottom: 1.25rem;">
+      Report theft, lost items, accidents, or non-immediate medical assistance.
+    </p>
+    <a href="/incidents/report/" class="btn btn-primary" style="width: 100%; padding: 0.85rem; font-size: 1rem;">
+      File Incident Report
+    </a>
+  </div>
+
+  <!-- Location Sharing Status Card -->
+  <div style="background: #FFFFFF; border: 1px solid var(--color-border); border-radius: var(--border-radius-lg); padding: 1.75rem; box-shadow: var(--shadow-sm);">
+    <div style="font-size: 2.5rem; margin-bottom: 0.5rem; text-align: center;">📍</div>
+    <h2 style="color: var(--color-primary-navy); font-size: 1.35rem; font-weight: 700; margin-bottom: 0.5rem; text-align: center;">Location Sharing</h2>
+    <p style="color: var(--color-text-muted); font-size: 0.9rem; margin-bottom: 1.25rem; text-align: center;">
+      Manage your live consented GPS tracking session with responders.
+    </p>
+    <a href="/tourist/location/" class="btn btn-outline" style="width: 100%; padding: 0.85rem; font-size: 1rem; color: var(--color-text-main); border-color: var(--color-border);">
+      Manage Location
+    </a>
+  </div>
+</div>
+
+<!-- Details & Contacts Grid -->
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;">
+  <!-- Recent Activity / Active Incidents -->
+  <div style="background: white; padding: 1.5rem; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+      <h2 style="color: var(--color-primary-navy); font-size: 1.2rem; font-weight: 700;">My Recent Reports & Alerts</h2>
+      <a href="/incidents/history/" style="color: var(--color-info-blue); font-size: 0.85rem; text-decoration: none; font-weight: 600;">View All History &rarr;</a>
+    </div>
+    <p style="color: var(--color-text-muted); font-size: 0.95rem;">
+      No active incidents recorded at this time. All systems are normal.
+    </p>
+  </div>
+
+  <!-- Emergency Contacts Summary -->
+  <div style="background: white; padding: 1.5rem; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+      <h2 style="color: var(--color-primary-navy); font-size: 1.2rem; font-weight: 700;">Emergency Contacts</h2>
+      <a href="/tourist/contacts/" style="color: var(--color-info-blue); font-size: 0.85rem; text-decoration: none; font-weight: 600;">Manage &rarr;</a>
+    </div>
+    {% if contacts %}
+      <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.75rem;">
+        {% for contact in contacts %}
+          <li style="padding: 0.75rem; background: #F8FAFC; border-radius: var(--border-radius-md); border: 1px solid var(--color-border);">
+            <div style="font-weight: 600; font-size: 0.95rem; color: var(--color-primary-navy);">
+              {{ contact.contact_name }}
+              {% if contact.is_primary %}
+                <span style="font-size: 0.75rem; background: #DCFCE7; color: #166534; padding: 0.15rem 0.4rem; border-radius: 4px; margin-left: 0.4rem;">Primary</span>
+              {% endif %}
+            </div>
+            <div style="font-size: 0.85rem; color: var(--color-text-muted);">{{ contact.relationship }} &bull; {{ contact.phone_number }}</div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p style="color: var(--color-text-muted); font-size: 0.9rem;">No emergency contacts listed yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

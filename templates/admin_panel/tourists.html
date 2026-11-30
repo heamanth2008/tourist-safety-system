@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Tourists — Admin Panel{% endblock %}
+
+{% block content %}
+<div style="max-width: 1100px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h1 style="color: var(--color-primary-navy); font-size: 1.85rem; font-weight: 800;">Tourist User Management</h1>
+      <p style="color: var(--color-text-muted); font-size: 0.95rem;">Review registered tourists, verification status, and account activity.</p>
+    </div>
+    <a href="{% url 'core:admin_dashboard' %}" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border);">&larr; Dashboard</a>
+  </div>
+
+  <!-- Search Filter -->
+  <div style="background: white; border: 1px solid var(--color-border); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
+    <form method="get" style="display: flex; gap: 0.75rem;">
+      <input type="text" name="q" value="{{ query }}" class="form-input" placeholder="Search by name, email, or phone number...">
+      <button type="submit" class="btn btn-primary">Search</button>
+      {% if query %}
+        <a href="{% url 'core:admin_tourists' %}" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border);">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div style="background: white; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); overflow: hidden;">
+    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.95rem;">
+      <thead>
+        <tr style="background: #F8FAFC; border-bottom: 2px solid var(--color-border); color: var(--color-text-muted); font-size: 0.85rem; text-transform: uppercase;">
+          <th style="padding: 1rem 1.25rem;">Tourist Name</th>
+          <th style="padding: 1rem 1.25rem;">Email Address</th>
+          <th style="padding: 1rem 1.25rem;">Mobile Phone</th>
+          <th style="padding: 1rem 1.25rem;">Registered On</th>
+          <th style="padding: 1rem 1.25rem;">Status</th>
+          <th style="padding: 1rem 1.25rem; text-align: right;">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tourists %}
+          <tr style="border-bottom: 1px solid var(--color-border);">
+            <td style="padding: 1rem 1.25rem; font-weight: 700; color: var(--color-primary-navy);">
+              {{ t.tourist_profile.full_name|default:"Unspecified" }}
+            </td>
+            <td style="padding: 1rem 1.25rem;">{{ t.email }}</td>
+            <td style="padding: 1rem 1.25rem; color: var(--color-text-muted);">
+              {{ t.tourist_profile.mobile_number|default:"—" }}
+            </td>
+            <td style="padding: 1rem 1.25rem; color: var(--color-text-muted); font-size: 0.85rem;">
+              {{ t.created_at|date:"M d, Y" }}
+            </td>
+            <td style="padding: 1rem 1.25rem;">
+              {% if t.is_active %}
+                <span style="font-size: 0.8rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 4px; background: #DCFCE7; color: #166534;">ACTIVE</span>
+              {% else %}
+                <span style="font-size: 0.8rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 4px; background: #FEE2E2; color: #991B1B;">DEACTIVATED</span>
+              {% endif %}
+            </td>
+            <td style="padding: 1rem 1.25rem; text-align: right;">
+              <form method="post" action="{% url 'core:admin_toggle_active' t.id %}" style="display: inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline" style="font-size: 0.8rem; padding: 0.3rem 0.65rem; color: {% if t.is_active %}var(--color-sos-red); border-color: #FCA5A5;{% else %}var(--color-resolved-green); border-color: #86EFAC;{% endif %}">
+                  {% if t.is_active %}Deactivate{% else %}Activate{% endif %}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" style="padding: 2.5rem; text-align: center; color: var(--color-text-muted);">
+              No registered tourists found.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

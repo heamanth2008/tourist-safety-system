@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+
+{% block title %}SOS Status & Responders — Tourist Safety System{% endblock %}
+
+{% block content %}
+<div style="max-width: 850px; margin: 0 auto;">
+  <!-- Mandatory Emergency Banner -->
+  <div class="disclaimer-card" role="alert" style="margin-bottom: 1.5rem;">
+    <strong>ℹ️ Notice:</strong> Your alert has been recorded in this system. This is not a guarantee of emergency assistance — in a life-threatening emergency also call your local emergency number (<strong>112 / 911 / 100</strong>).
+  </div>
+
+  <div style="background: white; border: 1px solid var(--color-border); border-radius: var(--border-radius-lg); padding: 2rem; box-shadow: var(--shadow-sm); margin-bottom: 2rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 1rem;">
+      <div>
+        <div style="font-size: 0.85rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">SOS Emergency Alert #{{ alert.id }}</div>
+        <h1 style="color: var(--color-primary-navy); font-size: 1.65rem; font-weight: 800; margin-top: 0.2rem;">{{ alert.alert_message }}</h1>
+      </div>
+      <div>
+        <span id="live-status-pill" style="font-size: 1rem; font-weight: 800; padding: 0.45rem 1rem; border-radius: var(--border-radius-full); {% if alert.status == 'PENDING' %}background: #FEF3C7; color: #92400E;{% elif alert.status == 'ACKNOWLEDGED' %}background: #DBEAFE; color: #1E40AF;{% elif alert.status == 'RESPONDING' %}background: #EDE9FE; color: #5B21B6;{% elif alert.status == 'RESOLVED' %}background: #DCFCE7; color: #166534;{% else %}background: #F1F5F9; color: #475569;{% endif %}">
+          {{ alert.get_status_display }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Assigned Response Team Card -->
+    <div id="assigned-team-card" style="{% if not assigned_team %}display: none;{% endif %} background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: var(--border-radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
+      <div style="display: flex; align-items: center; gap: 0.75rem;">
+        <div style="font-size: 2rem;">🚑</div>
+        <div>
+          <div style="font-size: 0.85rem; color: #1E40AF; font-weight: 600; text-transform: uppercase;">Assigned Emergency Response Team</div>
+          <div id="team-name" style="font-size: 1.2rem; font-weight: 700; color: var(--color-primary-navy);">
+            {{ assigned_team.team_name|default:"Awaiting Assignment" }}
+          </div>
+          <div id="team-contact" style="font-size: 0.95rem; color: var(--color-text-main); margin-top: 0.15rem;">
+            Emergency Contact: <strong>{{ assigned_team.contact_number|default:"—" }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Details Grid -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; font-size: 0.9rem; margin-bottom: 2rem;">
+      <div>
+        <span style="color: var(--color-text-muted);">Submitted At:</span><br>
+        <strong>{{ alert.created_at|date:"M d, Y H:i:s" }}</strong>
+      </div>
+      <div>
+        <span style="color: var(--color-text-muted);">Location Coordinates:</span><br>
+        <strong>{% if alert.latitude and alert.longitude %}{{ alert.latitude }}, {{ alert.longitude }}{% else %}No GPS fix (Manual){% endif %}</strong>
+      </div>
+      <div>
+        <span style="color: var(--color-text-muted);">Location Details:</span><br>
+        <strong>{{ alert.location_text|default:"None specified" }}</strong>
+      </div>
+    </div>
+
+    <!-- Live Status Timeline -->
+    <h2 style="font-size: 1.15rem; color: var(--color-primary-navy); font-weight: 700; margin-bottom: 1rem;">Response Timeline</h2>
+    <div id="timeline-container" style="border-left: 3px solid var(--color-border); padding-left: 1.25rem; margin-left: 0.5rem; display: flex; flex-direction: column; gap: 1rem;">
+      {% for hist in status_history %}
+        <div style="position: relative;">
+          <div style="position: absolute; left: -1.65rem; top: 0.2rem; width: 12px; height: 12px; border-radius: 50%; background: var(--color-info-blue); border: 2px solid white;"></div>
+          <div style="font-weight: 700; font-size: 0.95rem; color: var(--color-primary-navy);">{{ hist.get_new_status_display }}</div>
+          <div style="font-size: 0.8rem; color: var(--color-text-muted);">{{ hist.changed_at|date:"M d, H:i:s" }} &bull; {{ hist.changed_by.email|default:"System" }}</div>
+          {% if hist.note %}
+            <div style="font-size: 0.85rem; color: var(--color-text-main); margin-top: 0.2rem;">{{ hist.note }}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Cancel Alert Section (Only available while PENDING or ACKNOWLEDGED per Section 6.5) -->
+    <div id="cancel-section" style="{% if alert.status not in 'PENDING,ACKNOWLEDGED' %}display: none;{% endif %} margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--color-border); text-align: right;">
+      <button id="btn-open-cancel-modal" class="btn btn-outline" style="color: var(--color-sos-red); border-color: #FCA5A5;">
+        Cancel SOS Alert (Accidental Activation)
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Cancel SOS Confirmation Modal -->
+<div id="cancel-sos-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(11,31,58,0.7); z-index: 9999; align-items: center; justify-content: center; padding: 1rem;">
+  <div style="background: white; border-radius: var(--border-radius-lg); max-width: 480px; width: 100%; padding: 2rem; box-shadow: var(--shadow-lg);">
+    <h2 style="color: var(--color-primary-navy); font-size: 1.35rem; font-weight: 700; margin-bottom: 0.5rem;">Cancel Emergency Alert?</h2>
+    <p style="color: var(--color-text-muted); font-size: 0.9rem; margin-bottom: 1.25rem;">
+      Confirming cancellation will close the emergency dispatch and notify monitoring personnel that this alert is safe to stand down.
+    </p>
+
+    <div style="margin-bottom: 1.25rem;">
+      <label for="cancel-reason-input" style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.35rem;">Reason for cancellation *</label>
+      <input type="text" id="cancel-reason-input" class="form-input" placeholder="e.g. Accidental press / Safe now" required>
+    </div>
+
+    <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
+      <button id="btn-close-cancel-modal" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border);">Keep Alert Active</button>
+      <button id="btn-confirm-cancel-sos" class="btn btn-sos">Yes, Cancel Alert</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const alertId = {{ alert.id }};
+  const pollIntervalMs = 5000; // Poll every 5s per Section 6.5
+
+  async function pollAlertStatus() {
+    try {
+      const res = await apiRequest(`/api/sos/${alertId}/`);
+      if (res.ok) {
+        const data = await res.json();
+        updateStatusUI(data);
+      }
+    } catch (err) {
+      console.warn("Status poll error:", err);
+    }
+  }
+
+  function updateStatusUI(data) {
+    const pill = document.getElementById('live-status-pill');
+    if (pill) {
+      pill.textContent = data.status;
+      if (data.status === 'PENDING') {
+        pill.style.background = '#FEF3C7'; pill.style.color = '#92400E';
+      } else if (data.status === 'ACKNOWLEDGED') {
+        pill.style.background = '#DBEAFE'; pill.style.color = '#1E40AF';
+      } else if (data.status === 'RESPONDING') {
+        pill.style.background = '#EDE9FE'; pill.style.color = '#5B21B6';
+      } else if (data.status === 'RESOLVED') {
+        pill.style.background = '#DCFCE7'; pill.style.color = '#166534';
+      }
+    }
+
+    // Update assigned team
+    const teamCard = document.getElementById('assigned-team-card');
+    if (data.assigned_team && teamCard) {
+      teamCard.style.display = 'block';
+      document.getElementById('team-name').textContent = data.assigned_team.team_name;
+      document.getElementById('team-contact').innerHTML = `Emergency Contact: <strong>${data.assigned_team.contact_number}</strong>`;
+    }
+
+    // Cancel visibility
+    const cancelSection = document.getElementById('cancel-section');
+    if (cancelSection) {
+      if (data.status === 'PENDING' || data.status === 'ACKNOWLEDGED') {
+        cancelSection.style.display = 'block';
+      } else {
+        cancelSection.style.display = 'none';
+      }
+    }
+  }
+
+  // Poll loop
+  setInterval(pollAlertStatus, pollIntervalMs);
+
+  // Cancellation Modal Setup
+  const openCancelBtn = document.getElementById('btn-open-cancel-modal');
+  const closeCancelBtn = document.getElementById('btn-close-cancel-modal');
+  const confirmCancelBtn = document.getElementById('btn-confirm-cancel-sos');
+  const cancelModal = document.getElementById('cancel-sos-modal');
+
+  if (openCancelBtn) {
+    openCancelBtn.addEventListener('click', () => { cancelModal.style.display = 'flex'; });
+  }
+  if (closeCancelBtn) {
+    closeCancelBtn.addEventListener('click', () => { cancelModal.style.display = 'none'; });
+  }
+  if (confirmCancelBtn) {
+    confirmCancelBtn.addEventListener('click', async () => {
+      const reason = document.getElementById('cancel-reason-input').value.trim();
+      if (!reason) {
+        alert("Please provide a brief reason for cancellation.");
+        return;
+      }
+
+      confirmCancelBtn.disabled = true;
+      confirmCancelBtn.textContent = 'Cancelling...';
+
+      try {
+        const res = await apiRequest(`/api/sos/${alertId}/cancel/`, {
+          method: 'POST',
+          body: JSON.stringify({ reason: reason }),
+        });
+        if (res.ok) {
+          window.location.reload();
+        } else {
+          const errData = await res.json();
+          alert("Could not cancel alert: " + (errData.error || 'Server error'));
+          confirmCancelBtn.disabled = false;
+          confirmCancelBtn.textContent = 'Yes, Cancel Alert';
+        }
+      } catch (err) {
+        alert("Network error while cancelling alert.");
+        confirmCancelBtn.disabled = false;
+      }
+    });
+  }
+</script>
+{% endblock %}

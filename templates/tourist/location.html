@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}GPS Location Sharing — Tourist Safety System{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet CDN CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<style>
+  #location-map {
+    width: 100%;
+    height: 450px;
+    border-radius: var(--border-radius-md);
+    border: 1px solid var(--color-border);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 950px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h1 style="color: var(--color-primary-navy); font-size: 1.85rem; font-weight: 700;">Consented Location Sharing</h1>
+      <p style="color: var(--color-text-muted); font-size: 0.95rem;">
+        Transmit real-time GPS coordinates directly to authorized emergency personnel.
+      </p>
+    </div>
+    <div style="display: flex; gap: 0.75rem; align-items: center;">
+      <a href="/tourist/dashboard/" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border);">&larr; Dashboard</a>
+    </div>
+  </div>
+
+  <!-- Operational Consent Warning -->
+  <div style="background-color: #FEF3C7; border-left: 4px solid #F59E0B; padding: 0.85rem 1.25rem; border-radius: 0 var(--border-radius-md) var(--border-radius-md) 0; margin-bottom: 1.5rem; font-size: 0.9rem; color: #92400E;">
+    <strong>Browser Tracking Boundary:</strong> A web page cannot track you after it is closed. Keep this page open while actively sharing your location with emergency response teams.
+  </div>
+
+  <!-- Error Alert Box -->
+  <div id="location-error-box" style="display: none; background-color: #FEE2E2; border: 1px solid #F87171; color: #991B1B; padding: 0.85rem 1.25rem; border-radius: var(--border-radius-md); margin-bottom: 1.5rem; font-size: 0.9rem;"></div>
+
+  <!-- Control & Status Card -->
+  <div style="background: white; border: 1px solid var(--color-border); border-radius: var(--border-radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <div style="font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.25rem; text-transform: uppercase; font-weight: 600;">Sharing State</div>
+      <span id="sharing-status-badge" style="font-size: 0.95rem; font-weight: 700; padding: 0.35rem 0.85rem; border-radius: var(--border-radius-sm); {% if active_session %}background: #DCFCE7; color: #166534;{% else %}background: #F1F5F9; color: #475569;{% endif %}">
+        {% if active_session %}Active (Broadcasting){% else %}Inactive (Stopped){% endif %}
+      </span>
+    </div>
+
+    <div style="display: flex; gap: 0.75rem;">
+      <button id="btn-start-sharing" class="btn btn-primary" style="{% if active_session %}display: none;{% endif %}">
+        ▶ Start Location Sharing
+      </button>
+      <button id="btn-stop-sharing" class="btn btn-sos" style="{% if not active_session %}display: none;{% endif %}">
+        ⏹ Stop Location Sharing
+      </button>
+    </div>
+  </div>
+
+  <!-- Leaflet Map Container -->
+  <div style="background: white; padding: 1.25rem; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); margin-bottom: 1.5rem;">
+    <div id="location-map"
+         data-lat="{{ latest_location.latitude|default:'' }}"
+         data-lon="{{ latest_location.longitude|default:'' }}">
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--color-border); font-size: 0.9rem;">
+      <div>
+        <span style="color: var(--color-text-muted);">Latitude:</span>
+        <strong id="disp-latitude" style="color: var(--color-primary-navy);">{{ latest_location.latitude|default:"—" }}</strong>
+      </div>
+      <div>
+        <span style="color: var(--color-text-muted);">Longitude:</span>
+        <strong id="disp-longitude" style="color: var(--color-primary-navy);">{{ latest_location.longitude|default:"—" }}</strong>
+      </div>
+      <div>
+        <span style="color: var(--color-text-muted);">GPS Accuracy:</span>
+        <strong id="disp-accuracy" style="color: var(--color-primary-navy);">{% if latest_location.accuracy %}{{ latest_location.accuracy|floatformat:0 }} m{% else %}—{% endif %}</strong>
+      </div>
+      <div>
+        <span style="color: var(--color-text-muted);">Last Updated:</span>
+        <strong id="disp-updated" style="color: var(--color-primary-navy);">{% if latest_location.recorded_at %}{{ latest_location.recorded_at|date:"H:i:s" }}{% else %}—{% endif %}</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Location Fallback Card (shown if GPS is disabled or denied) -->
+  <div id="manual-location-box" style="display: none; background: white; border: 1px solid var(--color-border); border-radius: var(--border-radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+    <h2 style="font-size: 1.15rem; color: var(--color-primary-navy); margin-bottom: 0.5rem;">Manual Location Fallback</h2>
+    <p style="color: var(--color-text-muted); font-size: 0.9rem; margin-bottom: 1rem;">
+      If GPS is not available on this device, describe your location (landmark, street name, hotel name) below when filing an incident or SOS report.
+    </p>
+    <div style="font-size: 0.9rem; color: var(--color-info-blue); font-weight: 600;">
+      Manual location entry is also built directly into the <a href="/incidents/report/" style="color: var(--color-info-blue);">Report Incident</a> and <a href="/emergency/sos/" style="color: var(--color-sos-red);">SOS Alert</a> forms.
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Leaflet CDN JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="{% static 'js/location.js' %}"></script>
+{% endblock %}

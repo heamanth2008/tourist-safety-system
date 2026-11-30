@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ action }} — Tourist Safety System{% endblock %}
+
+{% block content %}
+<div style="max-width: 550px; margin: 0 auto; background: white; padding: 2.5rem; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+    <h1 style="color: var(--color-primary-navy); font-size: 1.75rem; font-weight: 700;">{{ action }}</h1>
+    <a href="{% url 'tourists:contacts' %}" style="color: var(--color-info-blue); text-decoration: none; font-size: 0.9rem; font-weight: 600;">&larr; Contacts</a>
+  </div>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    <div style="margin-bottom: 1.25rem;">
+      <label for="id_contact_name" style="display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.35rem;">Contact Name *</label>
+      {{ form.contact_name }}
+      {% if form.contact_name.errors %}
+        <div style="color: var(--color-sos-red); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.contact_name.errors.0 }}</div>
+      {% endif %}
+    </div>
+
+    <div style="margin-bottom: 1.25rem;">
+      <label for="id_relationship" style="display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.35rem;">Relationship *</label>
+      {{ form.relationship }}
+      {% if form.relationship.errors %}
+        <div style="color: var(--color-sos-red); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.relationship.errors.0 }}</div>
+      {% endif %}
+    </div>
+
+    <div style="margin-bottom: 1.5rem;">
+      <label for="id_phone_number" style="display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.35rem;">Phone Number *</label>
+      {{ form.phone_number }}
+      {% if form.phone_number.errors %}
+        <div style="color: var(--color-sos-red); font-size: 0.85rem; margin-top: 0.25rem;">{{ form.phone_number.errors.0 }}</div>
+      {% endif %}
+    </div>
+
+    <div style="margin-bottom: 2rem; background: #F8FAFC; padding: 0.85rem 1rem; border-radius: var(--border-radius-md); border: 1px solid var(--color-border);">
+      <label style="display: flex; align-items: center; cursor: pointer; font-size: 0.9rem; font-weight: 600; color: var(--color-primary-navy);">
+        {{ form.is_primary }}
+        Set as primary emergency contact
+      </label>
+      <div style="font-size: 0.8rem; color: var(--color-text-muted); margin-top: 0.25rem; margin-left: 1.6rem;">
+        Note: Setting this as primary will automatically switch any existing primary contact to secondary.
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.75rem;">Save Contact</button>
+  </form>
+</div>
+{% endblock %}

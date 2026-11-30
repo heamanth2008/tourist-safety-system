@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Operations Center — Tourist Safety System{% endblock %}
+
+{% block content %}
+<div style="max-width: 1200px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h1 style="color: var(--color-primary-navy); font-size: 1.85rem; font-weight: 800;">Admin Command Center</h1>
+      <p style="color: var(--color-text-muted); font-size: 0.95rem;">Real-time tourist safety triage, map tracking & team dispatch</p>
+    </div>
+    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+      <a href="{% url 'core:admin_incidents' %}" class="btn btn-primary">🚨 Incident Queue</a>
+      <a href="{% url 'core:admin_locations' %}" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border);">🗺️ Live Map</a>
+      <a href="{% url 'core:admin_teams' %}" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border);">👥 Teams</a>
+      <a href="/panel/reports/" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border);">📊 Analytics</a>
+      <a href="{% url 'core:admin_audit_logs' %}" class="btn btn-outline" style="color: var(--color-text-main); border-color: var(--color-border);">📜 Audit Logs</a>
+    </div>
+  </div>
+
+  <!-- Operational Stat Cards -->
+  <div class="features-grid" style="margin-bottom: 2rem;">
+    <div class="feature-card" style="border-left: 5px solid var(--color-sos-red);">
+      <div style="font-size: 0.85rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase;">Unacknowledged SOS</div>
+      <div style="font-size: 2.4rem; font-weight: 900; color: var(--color-sos-red); margin: 0.35rem 0;">{{ unack_sos_count }}</div>
+      <div style="font-size: 0.85rem; color: #991B1B;">Priority emergency signals awaiting dispatch</div>
+    </div>
+
+    <div class="feature-card" style="border-left: 5px solid var(--color-pending-orange);">
+      <div style="font-size: 0.85rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase;">Active Incidents</div>
+      <div style="font-size: 2.4rem; font-weight: 900; color: var(--color-pending-orange); margin: 0.35rem 0;">{{ active_incidents_count }}</div>
+      <div style="font-size: 0.85rem; color: #92400E;">Pending, Acknowledged or Responding</div>
+    </div>
+
+    <div class="feature-card" style="border-left: 5px solid var(--color-resolved-green);">
+      <div style="font-size: 0.85rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase;">Available Teams</div>
+      <div style="font-size: 2.4rem; font-weight: 900; color: var(--color-resolved-green); margin: 0.35rem 0;">{{ available_teams_count }}</div>
+      <div style="font-size: 0.85rem; color: #166534;">Response teams ready for assignment</div>
+    </div>
+  </div>
+
+  <!-- Queues Preview Grid -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 1.5rem;">
+    <!-- Active SOS Queue -->
+    <div style="background: white; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h2 style="font-size: 1.2rem; font-weight: 800; color: #991B1B;">🚨 Priority SOS Alerts</h2>
+        <a href="{% url 'core:admin_incidents' %}?priority=HIGH" style="color: var(--color-info-blue); font-size: 0.85rem; font-weight: 600; text-decoration: none;">View All &rarr;</a>
+      </div>
+
+      {% if recent_alerts %}
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+          {% for alert in recent_alerts %}
+            <div style="padding: 0.85rem 1rem; border-radius: var(--border-radius-md); background: #FEF2F2; border: 1px solid #FECACA; display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <div style="font-weight: 700; font-size: 0.95rem; color: #991B1B;">
+                  SOS #{{ alert.id }} &bull; {{ alert.tourist.email }}
+                </div>
+                <div style="font-size: 0.8rem; color: #7F1D1D;">{{ alert.alert_message|truncatechars:45 }} &bull; {{ alert.created_at|date:"H:i:s" }}</div>
+              </div>
+              <a href="{% url 'core:admin_incident_detail' alert.incident.id %}" class="btn btn-sos" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">Triage</a>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="color: var(--color-text-muted); font-size: 0.9rem;">No active unacknowledged SOS alerts.</p>
+      {% endif %}
+    </div>
+
+    <!-- Recent Incidents -->
+    <div style="background: white; border-radius: var(--border-radius-lg); border: 1px solid var(--color-border); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h2 style="font-size: 1.2rem; font-weight: 800; color: var(--color-primary-navy);">📋 Incident Queue</h2>
+        <a href="{% url 'core:admin_incidents' %}" style="color: var(--color-info-blue); font-size: 0.85rem; font-weight: 600; text-decoration: none;">View Queue &rarr;</a>
+      </div>
+
+      {% if recent_incidents %}
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+          {% for inc in recent_incidents %}
+            <div style="padding: 0.85rem 1rem; border-radius: var(--border-radius-md); background: #F8FAFC; border: 1px solid var(--color-border); display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <div style="font-weight: 700; font-size: 0.95rem; color: var(--color-primary-navy);">
+                  #{{ inc.id }} &bull; {{ inc.title|truncatechars:35 }}
+                </div>
+                <div style="font-size: 0.8rem; color: var(--color-text-muted);">
+                  {{ inc.get_incident_type_display }} &bull; Status: {{ inc.get_status_display }}
+                </div>
+              </div>
+              <a href="{% url 'core:admin_incident_detail' inc.id %}" class="btn btn-outline" style="color: var(--color-info-blue); border-color: var(--color-border); padding: 0.35rem 0.75rem; font-size: 0.8rem;">Review</a>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="color: var(--color-text-muted); font-size: 0.9rem;">No incidents reported yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
